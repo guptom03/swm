@@ -8,86 +8,8 @@ import {
 import { Trash2 } from "lucide-react";
 import type { Alert, Bin } from "@/lib/types";
 
-const mapStyles: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#242f3e" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#746855" }] },
-  {
-    featureType: "administrative.locality",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#263c3f" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#6b9a76" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#38414e" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#212a37" }],
-  },
-  {
-    featureType: "road",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#9ca5b3" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#746855" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#1f2835" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#f3d19c" }],
-  },
-  {
-    featureType: "transit",
-    elementType: "geometry",
-    stylers: [{ color: "#2f3948" }],
-  },
-  {
-    featureType: "transit.station",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d59563" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#17263c" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#515c6d" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#17263c" }],
-  },
-];
+const mapStyles: google.maps.MapTypeStyle[] = [];
+
 
 interface MapViewProps {
   center: { lat: number; lng: number };
@@ -99,7 +21,7 @@ interface MapViewProps {
 
 const BinMarker = ({ onClick }: { onClick: () => void }) => (
   <button onClick={onClick} className="transform transition-transform hover:scale-110">
-    <Trash2 className="w-5 h-5 text-blue-400 drop-shadow-lg" />
+    <Trash2 className="w-5 h-5 text-blue-600 drop-shadow-lg" />
   </button>
 );
 
@@ -117,7 +39,7 @@ export function MapView({ center, bins, alerts, onMarkerClick, onMapClick }: Map
 
   if (!apiKey) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-gray-950">
+      <div className="w-full h-full flex items-center justify-center bg-gray-100">
         <p className="text-destructive font-semibold">Google Maps API Key is missing.</p>
       </div>
     );

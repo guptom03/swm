@@ -49,15 +49,15 @@ export function DetailsPanel({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col bg-gray-950 border-gray-800">
+      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col bg-card">
         <SheetHeader>
-          <SheetTitle className="font-headline text-red-400 uppercase tracking-widest">Bin Details</SheetTitle>
+          <SheetTitle className="font-headline text-red-500 uppercase tracking-widest">Bin Details</SheetTitle>
           <SheetDescription>
             Detailed information and AI analysis for the selected bin.
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 py-4 space-y-4 overflow-y-auto">
-          <Card className="bg-gray-900 border-gray-800">
+          <Card>
             <CardHeader>
               <CardTitle className="text-lg">Bin ID: {bin.id.substring(0, 8)}</CardTitle>
             </CardHeader>
@@ -70,19 +70,19 @@ export function DetailsPanel({
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-900 border-gray-800">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg text-blue-400">
+              <CardTitle className="flex items-center gap-2 text-lg text-blue-500">
                 <Bot /> GEMINI AI ANALYSIS
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="text-sm text-gray-300 min-h-[80px]">
+              <div className="text-sm text-gray-600 min-h-[80px]">
                 {isAnalysisLoading ? (
                    <div className="space-y-2">
-                    <Skeleton className="h-4 w-full bg-gray-800" />
-                    <Skeleton className="h-4 w-full bg-gray-800" />
-                    <Skeleton className="h-4 w-5/6 bg-gray-800" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
                   </div>
                 ) : (
                   <p className="leading-relaxed">{analysisResult}</p>

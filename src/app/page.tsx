@@ -174,13 +174,13 @@ export default function DashboardPage() {
 
   return (
     <MainLayout>
-      <div className="flex-1 flex flex-col">
-        <header className="p-4 border-b border-gray-800 flex justify-between items-center bg-gray-950/50 backdrop-blur-sm">
+      <div className="flex-1 flex flex-col bg-gray-50">
+        <header className="p-4 border-b flex justify-between items-center bg-white/50 backdrop-blur-sm">
           <div>
-            <h1 className="text-xl font-bold text-primary tracking-tight">SMART WASTE SYSTEM <span className="text-xs bg-red-900/50 text-red-200 px-2 py-1 rounded ml-2">POWERED BY GEMINI ✨</span></h1>
-            <p className="text-gray-400 text-sm">Real-time City Surveillance & AI Insights for {selectedCity.name}</p>
+            <h1 className="text-xl font-bold text-primary tracking-tight">SMART WASTE SYSTEM <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded ml-2">POWERED BY GEMINI ✨</span></h1>
+            <p className="text-gray-500 text-sm">Real-time City Surveillance & AI Insights for {selectedCity.name}</p>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-green-900/30 text-green-400 rounded-full border border-green-800 text-sm">
+          <div className="flex items-center gap-2 px-4 py-2 bg-green-100 text-green-700 rounded-full border border-green-300 text-sm">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
             SYSTEM ACTIVE
           </div>
@@ -201,7 +201,7 @@ export default function DashboardPage() {
               onDeleteAlert={handleDeleteAlert}
             />
           </div>
-          <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border border-gray-800">
+          <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border">
             <MapView
               center={selectedCity.center}
               bins={bins}
