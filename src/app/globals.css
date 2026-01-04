@@ -85,6 +85,7 @@
 }
 
 /* Hide Google Maps error popups */
-.gm-err-container, .gm-err-content, .gm-err-title, .gm-err-message {
+.gm-err-container, .gm-err-content, .gm-err-title, .gm-err-message, .dismissButton {
     display: none !important;
+    visibility: hidden !important;
 }
