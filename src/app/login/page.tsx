@@ -54,8 +54,10 @@ export default function LoginPage() {
   });
 
   React.useEffect(() => {
+    // If the user is logged in, redirect them to the dashboard.
+    // The dashboard will then handle role-based redirection (to admin, etc.).
     if (!isUserLoading && user) {
-      router.replace("/");
+      router.replace("/dashboard");
     }
   }, [user, isUserLoading, router]);
 
@@ -84,6 +86,8 @@ export default function LoginPage() {
     });
   };
 
+  // While loading or if user is logged in, show a spinner.
+  // The useEffect will handle the redirect.
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
@@ -92,6 +96,7 @@ export default function LoginPage() {
     );
   }
 
+  // If not loading and no user, show the login form.
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gray-100 p-4">
       <Card className="w-full max-w-sm">
