@@ -79,9 +79,9 @@ export function SidebarControls({
     }
   }, [user, firestore]);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     const auth = getAuth();
-    signOut(auth);
+    await signOut(auth);
     router.push("/login");
   };
 
