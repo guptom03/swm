@@ -1,3 +1,5 @@
+import type { Timestamp } from "firebase/firestore";
+
 export type Bin = {
   id: string;
   lat: number;
@@ -6,11 +8,21 @@ export type Bin = {
 };
 
 export type Alert = {
-  id: string;
+  id:string;
   lat: number;
   lng: number;
   timestamp: string;
 };
+
+export type Report = {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  location: string;
+  status: "open" | "in_progress" | "closed";
+  createdAt: Timestamp;
+}
 
 export type City = {
   name: string;

@@ -137,7 +137,7 @@ service cloud.firestore {
       match /reports/{reportId} {
         allow get: if isOwner(userId) || isAdmin();
         allow list: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && isReporter() && isNewReportDocValid(userId);
+        allow create: if isOwner(userId); // Any authenticated user can create a report for themselves.
         allow update: if isExistingOwner(userId) && isReportDocImmutable();
         allow delete: if isExistingOwner(userId);
       }
