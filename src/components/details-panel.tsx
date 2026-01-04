@@ -49,15 +49,15 @@ export function DetailsPanel({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
+      <SheetContent className="w-[400px] sm:w-[540px] flex flex-col bg-gray-950 border-gray-800">
         <SheetHeader>
-          <SheetTitle className="font-headline">Bin Details</SheetTitle>
+          <SheetTitle className="font-headline text-red-400 uppercase tracking-widest">Bin Details</SheetTitle>
           <SheetDescription>
             Detailed information and AI analysis for the selected bin.
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 py-4 space-y-4 overflow-y-auto">
-          <Card>
+          <Card className="bg-gray-900 border-gray-800">
             <CardHeader>
               <CardTitle className="text-lg">Bin ID: {bin.id.substring(0, 8)}</CardTitle>
             </CardHeader>
@@ -70,22 +70,22 @@ export function DetailsPanel({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-gray-900 border-gray-800">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Bot /> AI Waste Analysis
+              <CardTitle className="flex items-center gap-2 text-lg text-blue-400">
+                <Bot /> GEMINI AI ANALYSIS
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="text-sm text-muted-foreground min-h-[80px]">
+              <div className="text-sm text-gray-300 min-h-[80px]">
                 {isAnalysisLoading ? (
                    <div className="space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-4 w-full bg-gray-800" />
+                    <Skeleton className="h-4 w-full bg-gray-800" />
+                    <Skeleton className="h-4 w-5/6 bg-gray-800" />
                   </div>
                 ) : (
-                  <p>{analysisResult}</p>
+                  <p className="leading-relaxed">{analysisResult}</p>
                 )}
               </div>
                <Button variant="outline" size="sm" onClick={onRefreshAnalysis} disabled={isAnalysisLoading}>
@@ -96,7 +96,7 @@ export function DetailsPanel({
           </Card>
         </div>
         <SheetFooter>
-          <Button onClick={() => onOpenChange(false)}>Close</Button>
+          <Button onClick={() => onOpenChange(false)} variant="secondary">Close</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

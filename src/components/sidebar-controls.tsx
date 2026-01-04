@@ -14,19 +14,12 @@ import {
   Map,
   Plus,
   Trash,
-  Trash2,
   X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { Alert, City } from "@/lib/types";
-import {
-  SidebarHeader,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
-} from "./ui/sidebar";
 import { Skeleton } from "./ui/skeleton";
 
 interface SidebarControlsProps {
@@ -57,12 +50,12 @@ export function SidebarControls({
   onDeleteAlert,
 }: SidebarControlsProps) {
   return (
-    <>
-      <SidebarHeader className="border-b">
-        <div className="p-2 space-y-2">
-          <SidebarGroupLabel className="h-auto p-0 text-foreground">
-            Location
-          </SidebarGroupLabel>
+    <div className="space-y-6">
+      <Card className="bg-gray-800 border-gray-700">
+        <CardHeader className="p-4">
+          <CardTitle className="text-gray-400 text-xs font-bold uppercase tracking-wider">Location</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
           <Select value={selectedCityId} onValueChange={onCityChange}>
             <SelectTrigger>
               <SelectValue placeholder="Select a city" />
@@ -75,54 +68,70 @@ export function SidebarControls({
               ))}
             </SelectContent>
           </Select>
-        </div>
-      </SidebarHeader>
+        </CardContent>
+      </Card>
+      
+      <Card className="bg-gray-800 border-gray-700">
+        <CardHeader className="p-4">
+          <CardTitle className="text-gray-400 text-xs font-bold uppercase tracking-wider">AI Control Unit</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0 space-y-2">
+           <Button
+            className="w-full justify-center bg-primary hover:bg-primary/90 font-bold shadow-lg shadow-red-900/20"
+            onClick={onSimulateAlert}
+          >
+            <Plus className="mr-2" /> SIMULATE WASTE DETECTION
+          </Button>
+          <Button
+            className="w-full justify-center bg-accent hover:bg-accent/90 font-bold border border-blue-400"
+            onClick={onGetCleanupPlan}
+            disabled={isRouteLoading}
+          >
+            <Bot className="mr-2" /> GENERATE SMART CLEANUP PLAN
+          </Button>
+        </CardContent>
+      </Card>
+      
+      {(isRouteLoading || cleanupRoute) && (
+          <Card className="bg-blue-900/20 border border-blue-800">
+            <CardHeader className="p-4">
+              <CardTitle className="flex items-center gap-2 text-sm text-blue-400">
+                <Bot /> GEMINI CLEANUP STRATEGY
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0 text-sm text-gray-300">
+              {isRouteLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-full bg-gray-800" />
+                  <Skeleton className="h-4 w-5/6 bg-gray-800" />
+                  <Skeleton className="h-4 w-2/3 bg-gray-800" />
+                </div>
+              ) : (
+                <p className="leading-relaxed">{cleanupRoute}</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-      <SidebarContent className="p-2">
-        <SidebarGroup>
-          <SidebarGroupLabel>Data Controls</SidebarGroupLabel>
-          <div className="space-y-2">
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={onInitializeData}
-            >
-              <Map className="mr-2" /> Initialize Demo
-            </Button>
-            <Button
-              className="w-full justify-start"
-              onClick={onSimulateAlert}
-            >
-              <Plus className="mr-2" /> Simulate Alert
-            </Button>
-            <Button
-              variant="destructive"
-              className="w-full justify-start"
-              onClick={onClearData}
-            >
-              <Trash className="mr-2" /> Clear Data
-            </Button>
-          </div>
-        </SidebarGroup>
-
-        <Separator className="my-4" />
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Active Alerts ({alerts.length})</SidebarGroupLabel>
-           <ScrollArea className="h-40">
-            <div className="space-y-2 pr-4">
+      <Card className="bg-gray-800 border-gray-700">
+        <CardHeader className="p-4">
+          <CardTitle className="text-gray-400 text-xs font-bold uppercase tracking-wider">Active Alerts ({alerts.length})</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+          <ScrollArea className="h-40">
+            <div className="space-y-3 pr-2">
               {alerts.length === 0 ? (
-                <p className="text-sm text-muted-foreground p-2">No active alerts.</p>
+                <p className="text-sm text-gray-500 italic text-center py-4">No incidents recorded...</p>
               ) : (
                 alerts.map(alert => (
-                  <div key={alert.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
-                     <div className="text-sm">
-                      <p className="font-medium">Alert #{alert.id.substring(0, 4)}</p>
-                      <p className="text-xs text-muted-foreground">
+                  <div key={alert.id} className="flex items-center justify-between p-2 bg-red-900/20 border-l-4 border-red-500 rounded text-xs">
+                     <div>
+                      <p className="font-bold text-red-400">Alert #{alert.id.substring(0, 4)}</p>
+                      <p className="text-gray-500">
                         {new Date(alert.timestamp).toLocaleString()}
                       </p>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => onDeleteAlert(alert.id)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-gray-500 hover:text-white" onClick={() => onDeleteAlert(alert.id)}>
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
@@ -130,40 +139,28 @@ export function SidebarControls({
               )}
             </div>
           </ScrollArea>
-        </SidebarGroup>
+        </CardContent>
+      </Card>
 
-        <Separator className="my-4" />
-        
-        <SidebarGroup>
-           <Button
-            className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-            onClick={onGetCleanupPlan}
-            disabled={isRouteLoading}
+      <Separator className="my-4 border-gray-700" />
+      
+      <div className="space-y-2">
+         <Button
+            variant="outline"
+            className="w-full justify-start text-sm"
+            onClick={onInitializeData}
           >
-            <ClipboardList className="mr-2" /> Generate Cleanup Plan
+            <Map className="mr-2" /> Initialize Demo Data
           </Button>
-          {(isRouteLoading || cleanupRoute) && (
-            <Card className="mt-4">
-              <CardHeader className="p-4">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Bot /> AI Cleanup Strategy
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                {isRouteLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-5/6" />
-                    <Skeleton className="h-4 w-2/3" />
-                  </div>
-                ) : (
-                  <p>{cleanupRoute}</p>
-                )}
-              </CardContent>
-            </Card>
-          )}
-        </SidebarGroup>
-      </SidebarContent>
-    </>
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-sm text-gray-400 hover:text-white"
+            onClick={onClearData}
+          >
+            <Trash className="mr-2" /> Clear All Data
+          </Button>
+      </div>
+
+    </div>
   );
 }

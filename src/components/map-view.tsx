@@ -5,7 +5,7 @@ import {
   Map,
   AdvancedMarker,
 } from "@vis.gl/react-google-maps";
-import { Trash2, Bell } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { Alert, Bin } from "@/lib/types";
 
 const mapStyles: google.maps.MapTypeStyle[] = [
@@ -99,13 +99,15 @@ interface MapViewProps {
 
 const BinMarker = ({ onClick }: { onClick: () => void }) => (
   <button onClick={onClick} className="transform transition-transform hover:scale-110">
-    <Trash2 className="w-6 h-6 text-primary drop-shadow-lg" />
+    <Trash2 className="w-5 h-5 text-blue-400 drop-shadow-lg" />
   </button>
 );
 
 const AlertMarker = ({ onClick }: { onClick: () => void }) => (
   <button onClick={onClick} className="relative transform transition-transform hover:scale-110">
-    <Bell className="w-7 h-7 text-red-500 drop-shadow-lg animate-pulse" />
+     <div className="w-6 h-6 rounded-full bg-red-500/50 flex items-center justify-center animate-pulse">
+       <div className="w-3 h-3 rounded-full bg-red-500" />
+     </div>
   </button>
 );
 
@@ -115,7 +117,7 @@ export function MapView({ center, bins, alerts, onMarkerClick, onMapClick }: Map
 
   if (!apiKey) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-muted">
+      <div className="w-full h-full flex items-center justify-center bg-gray-950">
         <p className="text-destructive font-semibold">Google Maps API Key is missing.</p>
       </div>
     );

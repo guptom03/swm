@@ -57,8 +57,6 @@ export default function DashboardPage() {
   };
 
   const handleSimulateAlert = () => {
-    const cityBounds = DEMO_DATA[selectedCity.id];
-    // get a random bin to trigger an alert on
     const randomBin = bins[Math.floor(Math.random() * bins.length)];
 
     if(!randomBin) {
@@ -72,14 +70,14 @@ export default function DashboardPage() {
 
     const newAlert: Alert = {
       id: nanoid(),
-      lat: randomBin.lat,
-      lng: randomBin.lng,
+      lat: randomBin.lat + (Math.random() - 0.5) * 0.01,
+      lng: randomBin.lng + (Math.random() - 0.5) * 0.01,
       timestamp: new Date().toISOString(),
     };
     setAlerts((prev) => [...prev, newAlert]);
     toast({
       title: "Waste Alert Simulated",
-      description: `A new alert has been generated near a bin.`,
+      description: `A new alert has been generated.`,
     });
   };
 
@@ -176,26 +174,44 @@ export default function DashboardPage() {
 
   return (
     <MainLayout>
-      <SidebarControls
-        cities={CITIES}
-        selectedCityId={selectedCity.id}
-        onCityChange={handleCityChange}
-        onInitializeData={() => handleInitializeData(selectedCity.id)}
-        onClearData={handleClearData}
-        onSimulateAlert={handleSimulateAlert}
-        onGetCleanupPlan={handleGetCleanupPlan}
-        cleanupRoute={cleanupRoute}
-        isRouteLoading={isRouteLoading}
-        alerts={alerts}
-        onDeleteAlert={handleDeleteAlert}
-      />
-      <MapView
-        center={selectedCity.center}
-        bins={bins}
-        alerts={alerts}
-        onMarkerClick={handleMarkerClick}
-        onMapClick={handleMapClick}
-      />
+      <div className="flex-1 flex flex-col">
+        <header className="p-4 border-b border-gray-800 flex justify-between items-center bg-gray-950/50 backdrop-blur-sm">
+          <div>
+            <h1 className="text-xl font-bold text-primary tracking-tight">SMART WASTE SYSTEM <span className="text-xs bg-red-900/50 text-red-200 px-2 py-1 rounded ml-2">POWERED BY GEMINI ✨</span></h1>
+            <p className="text-gray-400 text-sm">Real-time City Surveillance & AI Insights for {selectedCity.name}</p>
+          </div>
+          <div className="flex items-center gap-2 px-4 py-2 bg-green-900/30 text-green-400 rounded-full border border-green-800 text-sm">
+            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+            SYSTEM ACTIVE
+          </div>
+        </header>
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 p-6">
+          <div className="lg:col-span-1">
+            <SidebarControls
+              cities={CITIES}
+              selectedCityId={selectedCity.id}
+              onCityChange={handleCityChange}
+              onInitializeData={() => handleInitializeData(selectedCity.id)}
+              onClearData={handleClearData}
+              onSimulateAlert={handleSimulateAlert}
+              onGetCleanupPlan={handleGetCleanupPlan}
+              cleanupRoute={cleanupRoute}
+              isRouteLoading={isRouteLoading}
+              alerts={alerts}
+              onDeleteAlert={handleDeleteAlert}
+            />
+          </div>
+          <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border border-gray-800">
+            <MapView
+              center={selectedCity.center}
+              bins={bins}
+              alerts={alerts}
+              onMarkerClick={handleMarkerClick}
+              onMapClick={handleMapClick}
+            />
+          </div>
+        </div>
+      </div>
       {selectedBin && (
         <DetailsPanel
           bin={selectedBin}
