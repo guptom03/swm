@@ -41,21 +41,15 @@ export default function Home() {
         };
     }, [bins]);
 
-    // This effect handles redirection for LOGGED-IN users.
-    // If the user is not logged in, they will remain on this public page.
     React.useEffect(() => {
         if (!isUserLoading && user) {
-            // If the user is logged in, redirect them away from the public landing page.
-            // Let the role-based routing from the previous implementation handle where they go.
-            // For simplicity, we'll redirect to /dashboard and let that page decide.
-            // In a more complex app, you might check roles here.
             router.replace('/dashboard'); 
         }
     }, [user, isUserLoading, router]);
 
     return (
         <MainLayout>
-            <div className="relative w-full h-screen">
+            <div className="relative flex-1 flex flex-col">
                 <div className="absolute inset-0 z-0">
                     <MapView center={CITIES[0].center} bins={bins} alerts={[]} onMapClick={() => {}} onMarkerClick={() => {}} />
                 </div>
