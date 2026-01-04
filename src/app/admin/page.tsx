@@ -10,11 +10,11 @@ import { CITIES, DEMO_DATA } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { getWasteAnalysis, getCleanupRoute } from "@/app/actions";
 import { nanoid } from "nanoid";
-import { useUser } from "@/firebase/provider";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
 import Loading from "@/app/loading";
 import { doc, getDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { FirestorePermissionError, errorEmitter } from "@/firebase";
 
 export default function AdminDashboardPage() {
   const [bins, setBins] = React.useState<Bin[]>([]);
@@ -35,25 +35,33 @@ export default function AdminDashboardPage() {
   const [authChecked, setAuthChecked] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isUserLoading) {
+    if (!isUserLoading && !authChecked) {
       if (!user) {
         router.replace("/login");
-      } else {
-        const checkAdmin = async () => {
-          const adminRoleDoc = doc(firestore, `roles_admin/${user.uid}`);
-          const adminDocSnapshot = await getDoc(adminRoleDoc);
-          if (adminDocSnapshot.exists()) {
+        return;
+      }
+      const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
+      getDoc(adminRoleRef)
+        .then((docSnap) => {
+          if (docSnap.exists()) {
             setIsAdmin(true);
             handleInitializeData(CITIES[0].id);
           } else {
             router.replace("/dashboard");
           }
+        })
+        .catch((err) => {
+          const contextualError = new FirestorePermissionError({
+            path: adminRoleRef.path,
+            operation: "get",
+          });
+          errorEmitter.emit("permission-error", contextualError);
+        })
+        .finally(() => {
           setAuthChecked(true);
-        };
-        checkAdmin();
-      }
+        });
     }
-  }, [user, isUserLoading, router, firestore]);
+  }, [user, isUserLoading, router, firestore, authChecked]);
   
   const handleCityChange = (cityId: string) => {
     const city = CITIES.find((c) => c.id === cityId);
