@@ -17,6 +17,7 @@ import {
   Flame,
   LogOut,
   Code,
+  ShieldCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -25,10 +26,11 @@ import { Skeleton } from "./ui/skeleton";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
 import { getAuth, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useUser } from "@/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { useUser, setDocumentNonBlocking } from "@/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import React from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface SidebarControlsProps {
   cities: City[];
@@ -58,6 +60,7 @@ export function SidebarControls({
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [isDeveloper, setIsDeveloper] = React.useState(false);
 
   React.useEffect(() => {
@@ -78,6 +81,30 @@ export function SidebarControls({
     signOut(auth);
     router.push("/login");
   };
+
+  const handleMakeDeveloper = () => {
+    if(user) {
+      const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
+      setDocumentNonBlocking(devRoleRef, { enabled: true }, {});
+      toast({
+        title: "Developer Role Granted!",
+        description: "You now have access to the developer panel. Refreshing...",
+      });
+      setTimeout(() => window.location.reload(), 2000);
+    }
+  };
+  
+  const handleMakeAdmin = () => {
+    if(user) {
+        const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
+        setDocumentNonBlocking(adminRoleRef, { enabled: true }, {});
+        toast({
+          title: "Admin Role Granted!",
+          description: "You have been granted admin privileges.",
+        });
+    }
+  }
+
   return (
     <div className="space-y-6 flex flex-col h-full">
       <Card>
@@ -166,7 +193,6 @@ export function SidebarControls({
       </Card>
 
       <div className="mt-auto">
-        {isDeveloper && (
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="item-1" className="border-t">
               <AccordionTrigger className="text-xs uppercase font-bold text-gray-500 hover:no-underline">
@@ -177,25 +203,44 @@ export function SidebarControls({
               </AccordionTrigger>
               <AccordionContent>
                 <div className="space-y-2 pt-2">
-                  <Button
+                   {!isDeveloper && (
+                     <Button
                       variant="outline"
                       className="w-full justify-start text-sm"
-                      onClick={onInitializeData}
+                      onClick={handleMakeDeveloper}
                     >
-                      <Map className="mr-2" /> Initialize Demo Data
+                      <Code className="mr-2" /> Enable Developer Role
                     </Button>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
-                      onClick={onClearData}
-                    >
-                      <Trash className="mr-2" /> Clear All Data
-                    </Button>
+                  )}
+                  {isDeveloper && (
+                    <>
+                      <Button
+                        variant="destructive"
+                        className="w-full justify-start text-sm"
+                        onClick={handleMakeAdmin}
+                        >
+                        <ShieldCheck className="mr-2" /> Grant Admin Privileges
+                        </Button>
+                      <Button
+                          variant="outline"
+                          className="w-full justify-start text-sm"
+                          onClick={onInitializeData}
+                        >
+                          <Map className="mr-2" /> Initialize Demo Data
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
+                          onClick={onClearData}
+                        >
+                          <Trash className="mr-2" /> Clear All Data
+                        </Button>
+                    </>
+                  )}
                 </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-        )}
         <div className="border-t mt-2 pt-2">
             <Button variant="ghost" className="w-full justify-start" onClick={handleSignOut}>
                 <LogOut className="mr-2" /> Sign Out

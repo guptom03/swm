@@ -173,7 +173,8 @@ service cloud.firestore {
     match /roles_developer/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow create: if isOwner(userId); // Allows a user to make themselves a developer
+      allow update, delete: if isAdmin();
     }
   }
 }
