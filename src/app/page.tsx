@@ -56,31 +56,6 @@ export default function DashboardPage() {
     });
   };
 
-  const handleSimulateAlert = () => {
-    const randomBin = bins[Math.floor(Math.random() * bins.length)];
-
-    if(!randomBin) {
-      toast({
-        variant: "destructive",
-        title: "No Bins Available",
-        description: "Please add or initialize bins before simulating an alert.",
-      });
-      return;
-    }
-
-    const newAlert: Alert = {
-      id: nanoid(),
-      lat: randomBin.lat + (Math.random() - 0.5) * 0.01,
-      lng: randomBin.lng + (Math.random() - 0.5) * 0.01,
-      timestamp: new Date().toISOString(),
-    };
-    setAlerts((prev) => [...prev, newAlert]);
-    toast({
-      title: "Waste Alert Simulated",
-      description: `A new alert has been generated.`,
-    });
-  };
-
   const handleGetAnalysis = async (bin: Bin) => {
     setIsAnalysisLoading(true);
     setAnalysisResult("");
@@ -193,7 +168,6 @@ export default function DashboardPage() {
               onCityChange={handleCityChange}
               onInitializeData={() => handleInitializeData(selectedCity.id)}
               onClearData={handleClearData}
-              onSimulateAlert={handleSimulateAlert}
               onGetCleanupPlan={handleGetCleanupPlan}
               cleanupRoute={cleanupRoute}
               isRouteLoading={isRouteLoading}

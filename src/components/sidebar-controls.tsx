@@ -10,16 +10,13 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Bot,
-  ClipboardList,
   Map,
-  Plus,
   Trash,
   X,
   Settings,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import type { Alert, City } from "@/lib/types";
 import { Skeleton } from "./ui/skeleton";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
@@ -30,7 +27,6 @@ interface SidebarControlsProps {
   onCityChange: (cityId: string) => void;
   onInitializeData: () => void;
   onClearData: () => void;
-  onSimulateAlert: () => void;
   onGetCleanupPlan: () => void;
   cleanupRoute: string;
   isRouteLoading: boolean;
@@ -44,7 +40,6 @@ export function SidebarControls({
   onCityChange,
   onInitializeData,
   onClearData,
-  onSimulateAlert,
   onGetCleanupPlan,
   cleanupRoute,
   isRouteLoading,
@@ -78,12 +73,6 @@ export function SidebarControls({
           <CardTitle className="text-blue-600 text-xs font-bold uppercase tracking-wider">AI Control Unit</CardTitle>
         </CardHeader>
         <CardContent className="p-4 pt-0 space-y-2">
-           <Button
-            className="w-full justify-center bg-primary hover:bg-primary/90 font-bold shadow-lg shadow-red-500/20"
-            onClick={onSimulateAlert}
-          >
-            <Plus className="mr-2" /> SIMULATE WASTE DETECTION
-          </Button>
           <Button
             className="w-full justify-center bg-accent hover:bg-accent/90 text-white font-bold"
             onClick={onGetCleanupPlan}
