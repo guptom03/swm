@@ -32,6 +32,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInAnonymously,
+  setPersistence,
+  browserSessionPersistence,
 } from "firebase/auth";
 
 const formSchema = z.object({
@@ -67,6 +69,7 @@ export default function LoginPage() {
   const handleSignUp = async (values: z.infer<typeof formSchema>) => {
     if (!auth || !firestore) return;
     try {
+      await setPersistence(auth, browserSessionPersistence);
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
@@ -103,35 +106,39 @@ export default function LoginPage() {
     }
   };
 
-  const handleSignIn = (values: z.infer<typeof formSchema>) => {
-    signInWithEmailAndPassword(auth, values.email, values.password)
-    .then(() => {
-        toast({
-            title: "Signing In...",
-            description: "Please wait while we log you in.",
-        });
-    })
-    .catch((error) => {
+  const handleSignIn = async (values: z.infer<typeof formSchema>) => {
+    try {
+      await setPersistence(auth, browserSessionPersistence);
+      await signInWithEmailAndPassword(auth, values.email, values.password)
+      toast({
+          title: "Signing In...",
+          description: "Please wait while we log you in.",
+      });
+    }
+    catch (error) {
         toast({
             variant: "destructive",
             title: "Sign In Failed",
             description: "Invalid email or password.",
         });
-    });
+    }
   };
 
-  const handleAnonymousSignIn = () => {
-    signInAnonymously(auth).catch((error) => {
+  const handleAnonymousSignIn = async () => {
+    try {
+      await setPersistence(auth, browserSessionPersistence);
+      await signInAnonymously(auth)
+      toast({
+        title: "Signing In Anonymously...",
+        description: "You are being logged in as a guest user.",
+      });
+    } catch (error: any) {
         toast({
             variant: "destructive",
             title: "Sign In Failed",
             description: error.message || "Could not sign in anonymously.",
         });
-    });
-    toast({
-      title: "Signing In Anonymously...",
-      description: "You are being logged in as a guest user.",
-    });
+    }
   };
 
   if (isUserLoading || user) {
