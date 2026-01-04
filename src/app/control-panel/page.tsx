@@ -45,6 +45,25 @@ export default function ControlPanelPage() {
     });
   };
 
+  const handleInitializeAllData = () => {
+    let allBins: Bin[] = [];
+    let allAlerts: Alert[] = [];
+    
+    Object.keys(DEMO_DATA).forEach(cityId => {
+      const cityData = DEMO_DATA[cityId as keyof typeof DEMO_DATA];
+      allBins.push(...cityData.bins.map(b => ({ ...b, id: nanoid() })));
+      allAlerts.push(...cityData.alerts.map(a => ({ ...a, id: nanoid(), timestamp: new Date().toISOString() })));
+    });
+
+    setBins(allBins);
+    setAlerts(allAlerts);
+    setCleanupRoute("");
+    toast({
+      title: "All Demo Data Loaded",
+      description: `Initialized data for all cities.`,
+    });
+  };
+
   const handleClearData = () => {
     setBins([]);
     setAlerts([]);
@@ -162,12 +181,14 @@ export default function ControlPanelPage() {
               selectedCityId={selectedCity.id}
               onCityChange={handleCityChange}
               onInitializeData={() => handleInitializeData(selectedCity.id)}
+              onInitializeAllData={handleInitializeAllData}
               onClearData={handleClearData}
               onGetCleanupPlan={handleGetCleanupPlan}
               cleanupRoute={cleanupRoute}
               isRouteLoading={isRouteLoading}
               alerts={alerts}
               onDeleteAlert={handleDeleteAlert}
+              showSimulateAll={true}
             />
           </div>
           <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border">

@@ -19,6 +19,7 @@ import {
   Code,
   ShieldCheck,
   Users,
+  Globe,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -39,12 +40,14 @@ interface SidebarControlsProps {
   selectedCityId: string;
   onCityChange: (cityId: string) => void;
   onInitializeData: () => void;
+  onInitializeAllData?: () => void;
   onClearData: () => void;
   onGetCleanupPlan: () => void;
   cleanupRoute: string;
   isRouteLoading: boolean;
   alerts: Alert[];
   onDeleteAlert: (id: string) => void;
+  showSimulateAll?: boolean;
 }
 
 export function SidebarControls({
@@ -52,12 +55,14 @@ export function SidebarControls({
   selectedCityId,
   onCityChange,
   onInitializeData,
+  onInitializeAllData,
   onClearData,
   onGetCleanupPlan,
   cleanupRoute,
   isRouteLoading,
   alerts,
   onDeleteAlert,
+  showSimulateAll = false,
 }: SidebarControlsProps) {
   const router = useRouter();
   const { user } = useUser();
@@ -250,6 +255,15 @@ export function SidebarControls({
                         >
                           <Map className="mr-2" /> Initialize Demo Data
                         </Button>
+                        {showSimulateAll && onInitializeAllData && (
+                          <Button
+                            variant="outline"
+                            className="w-full justify-start text-sm"
+                            onClick={onInitializeAllData}
+                          >
+                            <Globe className="mr-2" /> Simulate All Data
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
@@ -264,9 +278,11 @@ export function SidebarControls({
             </AccordionItem>
           </Accordion>
         <div className="border-t mt-2 pt-2">
+          {user && (
             <Button variant="ghost" className="w-full justify-start" onClick={handleSignOut}>
                 <LogOut className="mr-2" /> Sign Out
             </Button>
+          )}
         </div>
       </div>
     </div>

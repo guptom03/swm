@@ -10,7 +10,7 @@ import { CITIES, DEMO_DATA } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { getWasteAnalysis, getCleanupRoute } from "@/app/actions";
 import { nanoid } from "nanoid";
-import { useUser, useFirestore, useMemoFirebase } from "@/firebase/provider";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
 import { useRouter } from "next/navigation";
 import Loading from "@/app/loading";
 import { doc, getDoc } from "firebase/firestore";
