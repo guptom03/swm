@@ -1,0 +1,191 @@
+/**
+ * This ruleset enforces a strict role-based and user-ownership security model for a waste management reporting application.
+ *
+ * Core Philosophy:
+ * The security model is built on two primary concepts:
+ * 1. Role-Based Access Control (RBAC): User capabilities are determined by their roles ('admin', 'reporter', 'developer'), which are managed in dedicated top-level collections. For example, only admins can manage role assignments, and only reporters can create new reports.
+ * 2. User Ownership: All user-generated content, such as reports and user profiles, is stored within a path structure that includes the user's unique ID. This allows rules to grant access based on whether the requesting user is the owner of the data.
+ *
+ * Data Structure:
+ * - /users/{userId}: Private user profile documents.
+ * - /users/{userId}/reports/{reportId}: Reports submitted by a specific user.
+ * - /roles_admin/{userId}: A lookup collection. The existence of a document indicates the user is an admin.
+ * - /roles_reporter/{userId}: A lookup collection. The existence of a document indicates the user is a reporter.
+ * - /roles_developer/{userId}: A lookup collection. The existence of a document indicates the user is a developer.
+ *
+ * Key Security Decisions:
+ * - Admin Supremacy: Users with the 'admin' role have read-only access to all user profiles and reports for moderation and system management. They are the only users who can manage role assignments.
+ * - Strict Ownership for Writes: Only the user who created a resource (their profile or a report) can modify or delete it. Admins cannot modify user-generated content.
+ * - No User Enumeration: Listing all documents in the top-level `/users` and role collections is disallowed to protect user privacy.
+ * - Reporter Role for Creation: The ability to create reports is restricted to users who have been explicitly granted the 'reporter' role.
+ *
+ * Denormalization for Authorization:
+ * Instead of storing a 'role' field on the user profile (which could be user-editable), we use separate top-level collections like `/roles_admin/{userId}`. This allows for fast, secure, and non-queryable role checks using `exists()` calls, which is a highly performant and secure pattern.
+ *
+ * Structural Segregation:
+ * User-specific data (reports) is nested under a user-specific path (`/users/{userId}/...`). This clearly separates private user data trees, simplifying ownership rules and preventing data leakage in list operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the document being accessed already exists.
+     * CRITICAL for all update and delete operations.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Combines owner and existence checks for secure updates and deletes.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * Checks if the authenticated user has the 'admin' role by looking
+     * for their UID in the roles_admin collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * Checks if the authenticated user has the 'reporter' role.
+     * This is required to create new reports.
+     */
+    function isReporter() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_reporter/$(request.auth.uid));
+    }
+
+    /**
+     * Validates that a new user document contains an 'id' field
+     * that matches the document's ID in the path.
+     */
+    function isNewUserDocValid(userId) {
+      return request.resource.data.get('id') == userId;
+    }
+
+    /**
+     * Enforces immutability of the user 'id' field on update.
+     */
+    function isUserDocImmutable() {
+      return request.resource.data.get('id') == resource.data.get('id');
+    }
+
+    /**
+     * Validates that a new report contains a 'userId' field
+     * that matches the user's ID in the path.
+     */
+    function isNewReportDocValid(userId) {
+      return request.resource.data.get('userId') == userId;
+    }
+
+    /**
+     * Enforces immutability of the report's 'userId' field on update.
+     */
+    function isReportDocImmutable() {
+      return request.resource.data.get('userId') == resource.data.get('userId');
+    }
+
+    // ----------------------------------------------------------------------
+    // Collection Rules
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile documents. Profiles can be created and managed only by their owner. Admins have read-only access.
+     * @path /users/{userId}
+     * @allow (create) A new user creates their own profile document: `/users/user123` where `auth.uid == 'user123'`.
+     * @deny (list) Any user, including an admin, tries to list all user profiles: `(list) /users`.
+     * @principle Restricts access to a user's own data tree, preventing user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && isNewUserDocValid(userId);
+      allow update: if isExistingOwner(userId) && isUserDocImmutable();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Secures reports submitted by a user. Reports can only be created by users with the 'reporter' role. Full write access is granted to the owner, while admins have read-only access.
+       * @path /users/{userId}/reports/{reportId}
+       * @allow (create) A user with the 'reporter' role creates a report under their own path: `(create) /users/user123/reports/reportABC` where `auth.uid == 'user123'` and the user is a reporter.
+       * @deny (update) A user tries to modify another user's report: `(update) /users/user456/reports/reportXYZ` where `auth.uid == 'user123'`.
+       * @principle Enforces document ownership for writes and role-based restrictions for creation.
+       */
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) || isAdmin();
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isReporter() && isNewReportDocValid(userId);
+        allow update: if isExistingOwner(userId) && isReportDocImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Manages the 'admin' role assignments. Only other admins can read or write to this collection.
+     * @path /roles_admin/{userId}
+     * @allow (create) An admin grants another user admin privileges: `(create) /roles_admin/newUser` by a user who is already an admin.
+     * @deny (get) A non-admin user tries to see who the admins are: `(get) /roles_admin/someAdmin`.
+     * @principle Centralizes role management under admin control to prevent privilege escalation.
+     */
+    match /roles_admin/{userId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Manages the 'reporter' role assignments. Only admins can read or write to this collection.
+     * @path /roles_reporter/{userId}
+     * @allow (create) An admin grants a user reporter privileges: `(create) /roles_reporter/newUser` by a user who is an admin.
+     * @deny (delete) A non-admin user tries to revoke their own reporter role: `(delete) /roles_reporter/self`.
+     * @principle Centralizes role management under admin control.
+     */
+    match /roles_reporter/{userId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Manages the 'developer' role assignments. Only admins can read or write to this collection.
+     * @path /roles_developer/{userId}
+     * @allow (list) An admin lists all developers: `(list) /roles_developer` by a user who is an admin.
+     * @deny (create) A non-admin user tries to grant themselves developer access: `(create) /roles_developer/self`.
+     * @principle Centralizes role management under admin control.
+     */
+    match /roles_developer/{userId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

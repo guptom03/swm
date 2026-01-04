@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Smart Waste Management System.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "User's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role (e.g., 'admin', 'reporter', 'developer')."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "role"
+      ]
+    },
+    "Report": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Report",
+      "type": "object",
+      "description": "Represents a report submitted by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the report."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Report)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the report."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the report."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the report was created.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the report (e.g., 'open', 'in progress', 'closed')."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "description",
+        "createdAt",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Path-based ownership enforced by security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/reports/{reportId}",
+        "definition": {
+          "entityName": "Report",
+          "schema": {
+            "$ref": "#/backend/entities/Report"
+          },
+          "description": "Stores reports submitted by users. Path-based ownership is enforced via `userId` and includes the report id `reportId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who submitted the report."
+            },
+            {
+              "name": "reportId",
+              "description": "The unique identifier of the report."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "roles_admin",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Indicates if a user has the 'admin' role. Existence determines authorization.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_reporter/{userId}",
+        "definition": {
+          "entityName": "roles_reporter",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Indicates if a user has the 'reporter' role. Existence determines authorization.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_developer/{userId}",
+        "definition": {
+          "entityName": "roles_developer",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Indicates if a user has the 'developer' role. Existence determines authorization.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support a Smart Waste Management System with user roles (admin, reporter, developer) and report submission capabilities.  It prioritizes Authorization Independence (CRITICAL), DBAC (Database Authenticated Control), and QAPs (Rules Are Not Filters).\n\n**Authorization Independence:** The structure avoids hierarchical authorization dependencies by storing user roles in a dedicated collection (`/roles_admin/{userId}`, `/roles_reporter/{userId}`, `/roles_developer/{userId}`) and the `reports` collection denormalizes the `userId` for easy querying of reports based on user.\n\n**Structural Segregation:**  The structure uses path-based ownership for user-generated reports, placing them under `/users/{userId}/reports/{reportId}`. This segregates reports by user, ensuring that security rules can easily enforce access control based on ownership. Global roles are stored in separate collections, enabling role-based authorization. \n\n**Access Modeling:**\n*   **Private Data:** User profiles are stored at `/users/{userId}`, enabling path-based ownership. Reports are stored within the user's document, `/users/{userId}/reports/{reportId}`\n*   **Global Roles (DBAC):** The structure uses dedicated collections for admin, reporter, and developer roles (`/roles_admin/{uid}`, `/roles_reporter/{uid}`, `/roles_developer/{uid}`).\n\n**QAPs (Rules are not Filters):** The structure avoids the need to filter based on data content within the rules.  Listing reports for a specific user is directly supported through the `/users/{userId}/reports` collection. Role-based access is enforced by checking the existence of documents in the role collections (`/roles_admin/{uid}`, `/roles_reporter/{uid}`, `/roles_developer/{uid}`)."
+  }
+}
