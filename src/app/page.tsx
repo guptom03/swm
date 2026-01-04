@@ -14,39 +14,50 @@ export default function Home() {
   const [roleChecked, setRoleChecked] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && !roleChecked) {
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
+    if (isUserLoading || !firestore || roleChecked) {
+      return;
+    }
 
-      const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
-      const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
 
-      Promise.all([
-        getDoc(adminRoleRef).catch((err) => {
-          const contextualError = new FirestorePermissionError({ path: adminRoleRef.path, operation: 'get' });
-          errorEmitter.emit('permission-error', contextualError);
-          throw contextualError; // Re-throw to fail the Promise.all
-        }),
-        getDoc(devRoleRef).catch((err) => {
-          const contextualError = new FirestorePermissionError({ path: devRoleRef.path, operation: 'get' });
-          errorEmitter.emit('permission-error', contextualError);
-          throw contextualError; // Re-throw to fail the Promise.all
-        })
-      ]).then(([adminDocSnapshot, devDocSnapshot]) => {
-        if (adminDocSnapshot.exists() || devDocSnapshot.exists()) {
+    const checkRoles = async () => {
+      try {
+        const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
+        const adminDoc = await getDoc(adminRoleRef);
+
+        if (adminDoc.exists()) {
+          router.replace("/admin");
+          setRoleChecked(true);
+          return;
+        }
+
+        const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
+        const devDoc = await getDoc(devRoleRef);
+
+        if (devDoc.exists()) {
           router.replace("/admin");
         } else {
           router.replace("/dashboard");
         }
         setRoleChecked(true);
-      }).catch(err => {
-        // Errors are already emitted, this catch block prevents unhandled promise rejections in the console
+
+      } catch (error) {
+        // This structure is intentionally simple to let the listener catch the error.
+        // We will assume any error here is a permission error for now.
+        const contextualError = new FirestorePermissionError({
+            path: `roles_admin/${user.uid} or roles_developer/${user.uid}`,
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', contextualError);
         console.error("Role check failed. See the Next.js error overlay for details.");
-        // We can optionally set a state to show a user-facing error message on this page
-      });
-    }
+      }
+    };
+
+    checkRoles();
+
   }, [user, isUserLoading, router, firestore, roleChecked]);
 
   return <Loading />;
