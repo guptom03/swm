@@ -18,6 +18,7 @@ import {
   LogOut,
   Code,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +32,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
+import { UserManagement } from "./user-management";
 
 interface SidebarControlsProps {
   cities: City[];
@@ -62,17 +64,24 @@ export function SidebarControls({
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isDeveloper, setIsDeveloper] = React.useState(false);
+  const [isAdmin, setIsAdmin] = React.useState(false);
 
   React.useEffect(() => {
     if (user) {
-      const checkDeveloper = async () => {
+      const checkRoles = async () => {
         const devRoleDoc = doc(firestore, `roles_developer/${user.uid}`);
         const devDocSnapshot = await getDoc(devRoleDoc);
         if (devDocSnapshot.exists()) {
           setIsDeveloper(true);
         }
+
+        const adminRoleDoc = doc(firestore, `roles_admin/${user.uid}`);
+        const adminDocSnapshot = await getDoc(adminRoleDoc);
+        if (adminDocSnapshot.exists()) {
+          setIsAdmin(true);
+        }
       };
-      checkDeveloper();
+      checkRoles();
     }
   }, [user, firestore]);
 
@@ -191,6 +200,19 @@ export function SidebarControls({
           </ScrollArea>
         </CardContent>
       </Card>
+
+       {isAdmin && (
+          <Card>
+            <CardHeader className="p-4">
+              <CardTitle className="text-gray-500 text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                <Users className="h-4 w-4" /> User Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <UserManagement />
+            </CardContent>
+          </Card>
+        )}
 
       <div className="mt-auto">
           <Accordion type="single" collapsible className="w-full">

@@ -16,7 +16,7 @@
  * Key Security Decisions:
  * - Admin Supremacy: Users with the 'admin' role have read-only access to all user profiles and reports for moderation and system management. They are the only users who can manage role assignments.
  * - Strict Ownership for Writes: Only the user who created a resource (their profile or a report) can modify or delete it. Admins cannot modify user-generated content.
- * - No User Enumeration: Listing all documents in the top-level `/users` and role collections is disallowed to protect user privacy.
+ * - No User Enumeration (for non-admins): Listing all documents in the top-level `/users` and role collections is disallowed for non-admins to protect user privacy.
  * - Reporter Role for Creation: The ability to create reports is restricted to users who have been explicitly granted the 'reporter' role.
  *
  * Denormalization for Authorization:
@@ -117,12 +117,12 @@ service cloud.firestore {
      * @description Manages user profile documents. Profiles can be created and managed only by their owner. Admins have read-only access.
      * @path /users/{userId}
      * @allow (create) A new user creates their own profile document: `/users/user123` where `auth.uid == 'user123'`.
-     * @deny (list) Any user, including an admin, tries to list all user profiles: `(list) /users`.
-     * @principle Restricts access to a user's own data tree, preventing user enumeration.
+     * @deny (list) A non-admin user tries to list all user profiles: `(list) /users`.
+     * @principle Restricts access to a user's own data tree, preventing user enumeration for non-admins.
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if false;
+      allow list: if isAdmin(); // Admins can list users.
       allow create: if isOwner(userId) && isNewUserDocValid(userId);
       allow update: if isExistingOwner(userId) && isUserDocImmutable();
       allow delete: if isExistingOwner(userId);
@@ -137,7 +137,7 @@ service cloud.firestore {
       match /reports/{reportId} {
         allow get: if isOwner(userId) || isAdmin();
         allow list: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId); // Any authenticated user can create a report for themselves.
+        allow create: if isOwner(userId) && isReporter(); 
         allow update: if isExistingOwner(userId) && isReportDocImmutable();
         allow delete: if isExistingOwner(userId);
       }
@@ -153,7 +153,7 @@ service cloud.firestore {
     match /roles_admin/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId); // Allow user to become admin at signup
+      allow create: if isOwner(userId) || isAdmin(); // Allow user to become admin at signup or be made admin
       allow update, delete: if isAdmin();
     }
 
@@ -174,7 +174,7 @@ service cloud.firestore {
     match /roles_developer/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId); // Allows a user to make themselves a developer
+      allow create: if isOwner(userId) || isAdmin(); // Allows a user to make themselves a developer or be made one
       allow update, delete: if isAdmin();
     }
   }

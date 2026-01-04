@@ -31,6 +31,7 @@ import { CITIES } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { addDocumentNonBlocking } from '@/firebase';
+import { FirestorePermissionError, errorEmitter } from '@/firebase';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -38,6 +39,7 @@ export default function DashboardPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [roleChecked, setRoleChecked] = React.useState(false);
+  const [isReporter, setIsReporter] = React.useState(false);
 
   const [title, setTitle] = React.useState('');
   const [description, setDescription] = React.useState('');
@@ -77,9 +79,19 @@ export default function DashboardPage() {
             router.replace('/admin'); // Developers also go to admin page
             return;
           }
-        } catch (err) {
-          // Let the global error handler manage this.
-          // This could be a permission error during the check.
+
+          const reporterRoleRef = doc(firestore, `roles_reporter/${user.uid}`);
+          const reporterDoc = await getDoc(reporterRoleRef);
+          if (reporterDoc.exists()) {
+            setIsReporter(true);
+          }
+
+        } catch (err: any) {
+           toast({
+              variant: "destructive",
+              title: "Permission Error",
+              description: "Could not check user roles. Please contact an admin.",
+           });
         } finally {
           setRoleChecked(true);
         }
@@ -87,7 +99,7 @@ export default function DashboardPage() {
 
       checkRoles();
     }
-  }, [user, isUserLoading, router, firestore, roleChecked]);
+  }, [user, isUserLoading, router, firestore, roleChecked, toast]);
 
   const handleSignOut = () => {
     const auth = getAuth();
@@ -98,6 +110,15 @@ export default function DashboardPage() {
   const handleSubmitReport = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user || !userReportsQuery) return;
+    
+    if (!isReporter) {
+       toast({
+        variant: 'destructive',
+        title: 'Permission Denied',
+        description: 'You must have the "reporter" role to submit reports. Please contact an administrator.',
+      });
+      return;
+    }
 
     addDocumentNonBlocking(userReportsQuery, {
       userId: user.uid,
@@ -226,6 +247,7 @@ export default function DashboardPage() {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Overflowing bin near Central Park"
                     required
+                    disabled={!isReporter}
                   />
                 </div>
                 <div>
@@ -236,6 +258,7 @@ export default function DashboardPage() {
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Provide more details about the location and type of waste."
                     required
+                    disabled={!isReporter}
                   />
                 </div>
                 <div>
@@ -246,11 +269,15 @@ export default function DashboardPage() {
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder="e.g., Corner of 5th Ave and 59th St"
                     required
+                    disabled={!isReporter}
                   />
                 </div>
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={!isReporter}>
                   Submit Report
                 </Button>
+                {!isReporter && (
+                    <p className="text-xs text-center text-red-600 font-medium">You must be a "reporter" to submit reports. Please contact an admin.</p>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -277,3 +304,4 @@ export default function DashboardPage() {
       </main>
     </div>
   );
+}

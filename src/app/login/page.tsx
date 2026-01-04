@@ -21,23 +21,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  initiateEmailSignUp,
-  initiateEmailSignIn,
-  initiateAnonymousSignIn,
-} from "@/firebase/non-blocking-login";
 import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/firebase";
 import { Recycle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { doc, getFirestore } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInAnonymously,
-  getAuth
 } from "firebase/auth";
 
 const formSchema = z.object({
@@ -45,7 +39,7 @@ const formSchema = z.object({
   password: z
     .string()
     .min(6, { message: "Password must be at least 6 characters." }),
-  role: z.enum(["user", "developer", "admin"]).default("user"),
+  role: z.enum(["user", "developer", "admin", "reporter"]).default("user"),
 });
 
 export default function LoginPage() {
@@ -65,8 +59,6 @@ export default function LoginPage() {
   });
 
   React.useEffect(() => {
-    // If the user is logged in, redirect them to the dashboard.
-    // The dashboard will then handle role-based redirection (to admin, etc.).
     if (!isUserLoading && user) {
       router.replace("/dashboard");
     }
@@ -77,23 +69,31 @@ export default function LoginPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
+
+      const userProfileRef = doc(firestore, `users/${user.uid}`);
+      await setDoc(userProfileRef, {
+        id: user.uid,
+        email: user.email,
+        username: user.email?.split('@')[0] || 'anonymous',
+        role: values.role
+      });
       
-      // Assign role
       if (values.role === "admin") {
         const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
         await setDoc(adminRoleRef, { enabled: true });
       } else if (values.role === "developer") {
         const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
         await setDoc(devRoleRef, { enabled: true });
+      } else if (values.role === "reporter") {
+        const reporterRoleRef = doc(firestore, `roles_reporter/${user.uid}`);
+        await setDoc(reporterRoleRef, { enabled: true });
       }
-      // "user" role is default, no special doc needed
 
       toast({
         title: "Sign Up Successful!",
         description: "Your account has been created. Redirecting...",
       });
 
-      // Let the main useUser hook handle the redirect
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -121,15 +121,19 @@ export default function LoginPage() {
   };
 
   const handleAnonymousSignIn = () => {
-    signInAnonymously(auth);
+    signInAnonymously(auth).catch((error) => {
+        toast({
+            variant: "destructive",
+            title: "Sign In Failed",
+            description: error.message || "Could not sign in anonymously.",
+        });
+    });
     toast({
       title: "Signing In Anonymously...",
       description: "You are being logged in as a guest user.",
     });
   };
 
-  // While loading or if user is logged in, show a spinner.
-  // The useEffect will handle the redirect.
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
@@ -138,7 +142,6 @@ export default function LoginPage() {
     );
   }
 
-  // If not loading and no user, show the login form.
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gray-100 p-4">
       <Card className="w-full max-w-sm">
@@ -191,13 +194,19 @@ export default function LoginPage() {
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="flex space-x-4"
+                        className="grid grid-cols-2 gap-2"
                       >
                         <FormItem className="flex items-center space-x-2 space-y-0">
                           <FormControl>
                             <RadioGroupItem value="user" />
                           </FormControl>
                           <FormLabel className="font-normal">User</FormLabel>
+                        </FormItem>
+                         <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="reporter" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Reporter</FormLabel>
                         </FormItem>
                         <FormItem className="flex items-center space-x-2 space-y-0">
                           <FormControl>
