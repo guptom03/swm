@@ -24,36 +24,41 @@ export default function Home() {
     }
 
     const checkRoles = async () => {
-      try {
-        const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
-        const adminDoc = await getDoc(adminRoleRef);
-
-        if (adminDoc.exists()) {
-          router.replace("/admin");
-          setRoleChecked(true);
-          return;
-        }
-
-        const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
-        const devDoc = await getDoc(devRoleRef);
-
-        if (devDoc.exists()) {
-          router.replace("/admin");
-        } else {
-          router.replace("/dashboard");
-        }
-        setRoleChecked(true);
-
-      } catch (error) {
-        // This structure is intentionally simple to let the listener catch the error.
-        // We will assume any error here is a permission error for now.
+      // Check for admin role
+      const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
+      const adminDoc = await getDoc(adminRoleRef).catch((err) => {
         const contextualError = new FirestorePermissionError({
-            path: `roles_admin/${user.uid} or roles_developer/${user.uid}`,
+          path: adminRoleRef.path,
+          operation: 'get',
+        });
+        errorEmitter.emit('permission-error', contextualError);
+        // We re-throw the original error to stop execution, but the listener will have already thrown the richer error.
+        throw err;
+      });
+
+      if (adminDoc.exists()) {
+        router.replace("/admin");
+        setRoleChecked(true);
+        return;
+      }
+
+      // If not admin, check for developer role
+      const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
+      const devDoc = await getDoc(devRoleRef).catch((err) => {
+         const contextualError = new FirestorePermissionError({
+            path: devRoleRef.path,
             operation: 'get',
         });
         errorEmitter.emit('permission-error', contextualError);
-        console.error("Role check failed. See the Next.js error overlay for details.");
+        throw err;
+      });
+
+      if (devDoc.exists()) {
+        router.replace("/admin"); // Developers also go to the admin page
+      } else {
+        router.replace("/dashboard"); // Regular users go to the dashboard
       }
+      setRoleChecked(true);
     };
 
     checkRoles();
