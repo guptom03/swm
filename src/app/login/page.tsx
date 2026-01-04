@@ -26,21 +26,31 @@ import {
   initiateEmailSignIn,
   initiateAnonymousSignIn,
 } from "@/firebase/non-blocking-login";
-import { useAuth } from "@/firebase/provider";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/firebase";
 import { Recycle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { doc, getFirestore } from "firebase/firestore";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInAnonymously,
+  getAuth
+} from "firebase/auth";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z
     .string()
     .min(6, { message: "Password must be at least 6 characters." }),
+  role: z.enum(["user", "developer", "admin"]).default("user"),
 });
 
 export default function LoginPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
@@ -50,6 +60,7 @@ export default function LoginPage() {
     defaultValues: {
       email: "",
       password: "",
+      role: "user",
     },
   });
 
@@ -61,25 +72,56 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleSignUp = (values: z.infer<typeof formSchema>) => {
-    initiateEmailSignUp(auth, values.email, values.password);
-    toast({
-      title: "Signing Up...",
-      description:
-        "Your account is being created. You will be redirected shortly.",
-    });
+  const handleSignUp = async (values: z.infer<typeof formSchema>) => {
+    if (!auth || !firestore) return;
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+      
+      // Assign role
+      if (values.role === "admin") {
+        const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
+        await setDoc(adminRoleRef, { enabled: true });
+      } else if (values.role === "developer") {
+        const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
+        await setDoc(devRoleRef, { enabled: true });
+      }
+      // "user" role is default, no special doc needed
+
+      toast({
+        title: "Sign Up Successful!",
+        description: "Your account has been created. Redirecting...",
+      });
+
+      // Let the main useUser hook handle the redirect
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Sign Up Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
   };
 
   const handleSignIn = (values: z.infer<typeof formSchema>) => {
-    initiateEmailSignIn(auth, values.email, values.password);
-    toast({
-      title: "Signing In...",
-      description: "Please wait while we log you in.",
+    signInWithEmailAndPassword(auth, values.email, values.password)
+    .then(() => {
+        toast({
+            title: "Signing In...",
+            description: "Please wait while we log you in.",
+        });
+    })
+    .catch((error) => {
+        toast({
+            variant: "destructive",
+            title: "Sign In Failed",
+            description: "Invalid email or password.",
+        });
     });
   };
 
   const handleAnonymousSignIn = () => {
-    initiateAnonymousSignIn(auth);
+    signInAnonymously(auth);
     toast({
       title: "Signing In Anonymously...",
       description: "You are being logged in as a guest user.",
@@ -101,10 +143,10 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-gray-100 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-           <div className="flex items-center justify-center gap-2 mb-4">
+          <div className="flex items-center justify-center gap-2 mb-4">
             <Recycle className="w-8 h-8 text-primary" />
             <h1 className="text-2xl font-bold text-primary">WasteWise AI</h1>
-           </div>
+          </div>
           <CardTitle className="text-2xl">Welcome</CardTitle>
           <CardDescription>
             Sign in or create an account to continue
@@ -139,7 +181,43 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <div className="flex flex-col space-y-2">
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <FormLabel>Role (for new accounts)</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="flex space-x-4"
+                      >
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="user" />
+                          </FormControl>
+                          <FormLabel className="font-normal">User</FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="developer" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Developer</FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="admin" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Admin</FormLabel>
+                        </FormItem>
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex flex-col space-y-2 pt-2">
                 <Button
                   type="button"
                   className="w-full"

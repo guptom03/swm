@@ -144,20 +144,21 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages the 'admin' role assignments. Only other admins can manage roles, but users can read their own role document.
+     * @description Manages the 'admin' role assignments. A user can be assigned this role at signup. Only other admins can manage roles afterwards.
      * @path /roles_admin/{userId}
-     * @allow (get) An admin checks another user's role OR a user checks their own role: `(get) /roles_admin/someUser`.
+     * @allow (get) An admin checks another user's role OR a user checks their own role.
      * @deny (list) A non-admin user tries to see who all the admins are.
      * @principle Allows self-role-checking while centralizing role management under admin control.
      */
     match /roles_admin/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow create: if isOwner(userId); // Allow user to become admin at signup
+      allow update, delete: if isAdmin();
     }
 
     /**
-     * @description Manages the 'reporter' role assignments. Only admins can manage roles, but users can read their own role document.
+     * @description Manages the 'reporter' role assignments. Only admins can manage roles.
      * @path /roles_reporter/{userId}
      */
     match /roles_reporter/{userId} {
@@ -167,7 +168,7 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages the 'developer' role assignments. Only admins can manage roles, but users can read their own role document.
+     * @description Manages the 'developer' role assignments. A user can be assigned this role at signup. Only admins can manage roles afterwards.
      * @path /roles_developer/{userId}
      */
     match /roles_developer/{userId} {
