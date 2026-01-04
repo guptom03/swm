@@ -14,12 +14,21 @@ import {
   Trash,
   X,
   Settings,
+  Flame,
+  LogOut,
+  Code,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Alert, City } from "@/lib/types";
 import { Skeleton } from "./ui/skeleton";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
+import { getAuth, signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { useUser } from "@/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
+import React from "react";
 
 interface SidebarControlsProps {
   cities: City[];
@@ -46,8 +55,31 @@ export function SidebarControls({
   alerts,
   onDeleteAlert,
 }: SidebarControlsProps) {
+  const router = useRouter();
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const [isDeveloper, setIsDeveloper] = React.useState(false);
+
+  React.useEffect(() => {
+    if (user) {
+      const checkDeveloper = async () => {
+        const devRoleDoc = doc(firestore, `roles_developer/${user.uid}`);
+        const devDocSnapshot = await getDoc(devRoleDoc);
+        if (devDocSnapshot.exists()) {
+          setIsDeveloper(true);
+        }
+      };
+      checkDeveloper();
+    }
+  }, [user, firestore]);
+
+  const handleSignOut = () => {
+    const auth = getAuth();
+    signOut(auth);
+    router.push("/login");
+  };
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 flex flex-col h-full">
       <Card>
         <CardHeader className="p-4">
           <CardTitle className="text-gray-500 text-xs font-bold uppercase tracking-wider">Location</CardTitle>
@@ -133,34 +165,43 @@ export function SidebarControls({
         </CardContent>
       </Card>
 
-      <Accordion type="single" collapsible className="w-full">
-        <AccordionItem value="item-1" className="border-t">
-          <AccordionTrigger className="text-xs uppercase font-bold text-gray-500 hover:no-underline">
-            <div className="flex items-center gap-2">
-              <Settings className="h-4 w-4"/>
-              Control Panel
-            </div>
-          </AccordionTrigger>
-          <AccordionContent>
-            <div className="space-y-2 pt-2">
-              <Button
-                  variant="outline"
-                  className="w-full justify-start text-sm"
-                  onClick={onInitializeData}
-                >
-                  <Map className="mr-2" /> Initialize Demo Data
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start text-sm text-gray-500 hover:text-gray-900"
-                  onClick={onClearData}
-                >
-                  <Trash className="mr-2" /> Clear All Data
-                </Button>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+      <div className="mt-auto">
+        {isDeveloper && (
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="item-1" className="border-t">
+              <AccordionTrigger className="text-xs uppercase font-bold text-gray-500 hover:no-underline">
+                <div className="flex items-center gap-2">
+                  <Code className="h-4 w-4"/>
+                  Developer Panel
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-2 pt-2">
+                  <Button
+                      variant="outline"
+                      className="w-full justify-start text-sm"
+                      onClick={onInitializeData}
+                    >
+                      <Map className="mr-2" /> Initialize Demo Data
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
+                      onClick={onClearData}
+                    >
+                      <Trash className="mr-2" /> Clear All Data
+                    </Button>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        )}
+        <div className="border-t mt-2 pt-2">
+            <Button variant="ghost" className="w-full justify-start" onClick={handleSignOut}>
+                <LogOut className="mr-2" /> Sign Out
+            </Button>
+        </div>
+      </div>
     </div>
   );
 }
