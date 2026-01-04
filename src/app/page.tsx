@@ -49,7 +49,7 @@ export default function Home() {
 
     return (
         <MainLayout>
-            <div className="relative flex-1 flex flex-col">
+            <div className="relative h-full w-full">
                 <div className="absolute inset-0 z-0">
                     <MapView center={CITIES[0].center} bins={bins} alerts={[]} onMapClick={() => {}} onMarkerClick={() => {}} />
                 </div>
