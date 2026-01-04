@@ -12,7 +12,7 @@ import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 
 const StatCard = ({ title, value, icon }: { title: string, value: number, icon: React.ReactNode }) => (
-    <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 flex flex-col">
+    <div className="bg-gray-800/50 backdrop-blur-md border border-gray-700 rounded-xl p-4 flex flex-col">
         <div className="flex items-center gap-2 text-gray-300">
             {icon}
             <h3 className="text-sm font-semibold">{title}</h3>
@@ -49,12 +49,12 @@ export default function Home() {
 
     return (
         <MainLayout>
-            <div className="relative h-full w-full">
+            <div className="relative h-screen w-full">
                 <div className="absolute inset-0 z-0">
                     <MapView center={CITIES[0].center} bins={bins} alerts={[]} onMapClick={() => {}} onMarkerClick={() => {}} />
                 </div>
 
-                <div className="absolute inset-0 z-10 bg-black/30"></div>
+                <div className="absolute inset-0 z-10 bg-black/50"></div>
 
                 <div className="absolute inset-0 z-20 flex flex-col">
                     <header className="p-4 flex justify-between items-center">
@@ -62,7 +62,7 @@ export default function Home() {
                            <Trash2 /> WasteWise AI
                         </h1>
                         <Link href="/login">
-                            <Button variant="secondary">
+                            <Button variant="secondary" className="bg-gray-700 hover:bg-gray-600 text-white">
                                 Login / Sign Up
                             </Button>
                         </Link>
