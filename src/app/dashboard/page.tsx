@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase/provider';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import Loading from '@/app/loading';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ import { MapView } from '@/components/map-view';
 import { CITIES } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { addDocumentNonBlocking } from '@/firebase';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -98,29 +99,21 @@ export default function DashboardPage() {
     event.preventDefault();
     if (!user || !userReportsQuery) return;
 
-    try {
-      await addDoc(userReportsQuery, {
-        userId: user.uid,
-        title,
-        description,
-        location,
-        status: 'open',
-        createdAt: serverTimestamp(),
-      });
-      toast({
-        title: 'Report Submitted!',
-        description: 'Thank you for helping keep our city clean.',
-      });
-      setTitle('');
-      setDescription('');
-      setLocation('');
-    } catch (error) {
-       toast({
-        variant: 'destructive',
-        title: 'Submission Failed',
-        description: 'Could not submit your report. Please try again.',
-      });
-    }
+    addDocumentNonBlocking(userReportsQuery, {
+      userId: user.uid,
+      title,
+      description,
+      location,
+      status: 'open',
+      createdAt: serverTimestamp(),
+    });
+    toast({
+      title: 'Report Submitted!',
+      description: 'Thank you for helping keep our city clean.',
+    });
+    setTitle('');
+    setDescription('');
+    setLocation('');
   };
   
   const reportStats = React.useMemo(() => {
@@ -284,4 +277,3 @@ export default function DashboardPage() {
       </main>
     </div>
   );
-}
