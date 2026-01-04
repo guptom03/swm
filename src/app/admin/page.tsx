@@ -223,7 +223,7 @@ export default function AdminDashboardPage() {
               cities={CITIES}
               selectedCityId={selectedCity.id}
               onCityChange={handleCityChange}
-              onInitializeData={handleSimulateWaste} // Changed to simulate waste
+              onInitializeData={handleSimulateWaste}
               onClearData={handleClearData}
               onGetCleanupPlan={handleGetCleanupPlan}
               cleanupRoute={cleanupRoute}

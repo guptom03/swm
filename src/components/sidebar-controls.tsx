@@ -1,12 +1,5 @@
 "use client";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
   Bot,
@@ -25,7 +18,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./
 import { getAuth, signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useUser, setDocumentNonBlocking } from "@/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -174,7 +167,7 @@ export function SidebarControls({
                 <p className="text-xs text-gray-500 italic">No incidents recorded...</p>
               ) : (
                 alerts.map(alert => (
-                  <div key={alert.id} className="p-2 bg-red-900/20 border-l-4 border-red-500 rounded text-[10px]">
+                  <div key={alert.id} className="p-2 bg-red-900/20 border-l-4 border-red-500 rounded text-[10px] relative">
                      <p className="text-red-400 font-bold">DETECTED: Alert #{alert.id.substring(0, 4)}</p>
                       <p className="text-gray-500">
                         {new Date(alert.timestamp).toLocaleString()}
