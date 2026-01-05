@@ -137,7 +137,7 @@ service cloud.firestore {
       match /reports/{reportId} {
         allow get: if isOwner(userId) || isAdmin();
         allow list: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId); 
+        allow create: if isOwner(userId) && isReporter(); 
         allow update: if isExistingOwner(userId) && isReportDocImmutable();
         allow delete: if isExistingOwner(userId);
       }
@@ -164,7 +164,8 @@ service cloud.firestore {
     match /roles_reporter/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow create: if isOwner(userId) || isAdmin(); // Allow user to become reporter or be made one by admin
+      allow update, delete: if isAdmin();
     }
 
     /**

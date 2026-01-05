@@ -125,12 +125,19 @@ export default function LoginPage() {
   };
 
   const handleAnonymousSignIn = async () => {
+    if (!auth || !firestore) return;
     try {
       await setPersistence(auth, browserSessionPersistence);
-      await signInAnonymously(auth)
+      const userCredential = await signInAnonymously(auth);
+      const user = userCredential.user;
+
+      // Automatically assign reporter role to guest user
+      const reporterRoleRef = doc(firestore, `roles_reporter/${user.uid}`);
+      await setDoc(reporterRoleRef, { enabled: true });
+      
       toast({
         title: "Signing In Anonymously...",
-        description: "You are being logged in as a guest user.",
+        description: "You are being logged in as a guest reporter.",
       });
     } catch (error: any) {
         toast({
