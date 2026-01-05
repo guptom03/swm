@@ -128,16 +128,16 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
 
       /**
-       * @description Secures reports submitted by a user. Reports can only be created by users with the 'reporter' role. Full write access is granted to the owner, while admins have read-only access.
+       * @description Secures reports submitted by a user. Reports can be created by any logged-in user. Full write access is granted to the owner, while admins have read-only access.
        * @path /users/{userId}/reports/{reportId}
-       * @allow (create) A user with the 'reporter' role creates a report under their own path: `(create) /users/user123/reports/reportABC` where `auth.uid == 'user123'` and the user is a reporter.
+       * @allow (create) A user creates a report under their own path: `(create) /users/user123/reports/reportABC` where `auth.uid == 'user123'`.
        * @deny (update) A user tries to modify another user's report: `(update) /users/user456/reports/reportXYZ` where `auth.uid == 'user123'`.
-       * @principle Enforces document ownership for writes and role-based restrictions for creation.
+       * @principle Enforces document ownership for writes.
        */
       match /reports/{reportId} {
         allow get: if isOwner(userId) || isAdmin();
         allow list: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && isReporter(); 
+        allow create: if isOwner(userId); 
         allow update: if isExistingOwner(userId) && isReportDocImmutable();
         allow delete: if isExistingOwner(userId);
       }
