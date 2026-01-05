@@ -165,13 +165,30 @@ export default function ControlPanelPage() {
     });
   }
 
+  const handleSimulateWaste = () => {
+    const city = selectedCity;
+    const lat = city.center.lat + (Math.random() - 0.5) * 0.05;
+    const lng = city.center.lng + (Math.random() - 0.5) * 0.05;
+    const newAlert: Alert = {
+        id: nanoid(),
+        lat,
+        lng,
+        timestamp: new Date().toISOString(),
+    };
+    setAlerts(prev => [...prev, newAlert]);
+    toast({
+        title: "Waste Alert Simulated!",
+        description: `New alert generated in ${city.name}.`,
+    });
+  }
+
   return (
     <>
-      <div className="flex-1 flex flex-col bg-gray-50">
-        <header className="p-4 border-b flex justify-between items-center bg-white/50 backdrop-blur-sm">
+      <div className="flex-1 flex flex-col bg-gray-900 text-white">
+        <header className="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-950">
           <div>
-            <h1 className="text-xl font-bold text-primary tracking-tight">CONTROL PANEL</h1>
-            <p className="text-gray-500 text-sm">System controls and monitoring for {selectedCity.name}</p>
+             <h1 className="text-2xl font-bold text-red-500 tracking-tight">SYSTEM CONTROL PANEL</h1>
+            <p className="text-gray-400 text-sm">Simulation and Testing Environment</p>
           </div>
         </header>
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 p-6">
@@ -180,7 +197,7 @@ export default function ControlPanelPage() {
               cities={CITIES}
               selectedCityId={selectedCity.id}
               onCityChange={handleCityChange}
-              onInitializeData={() => handleInitializeData(selectedCity.id)}
+              onInitializeData={handleSimulateWaste}
               onInitializeAllData={handleInitializeAllData}
               onClearData={handleClearData}
               onGetCleanupPlan={handleGetCleanupPlan}
@@ -189,9 +206,10 @@ export default function ControlPanelPage() {
               alerts={alerts}
               onDeleteAlert={handleDeleteAlert}
               showSimulateAll={true}
+              isControlPanel={true}
             />
           </div>
-          <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border">
+          <div className="lg:col-span-3 min-h-[400px] lg:min-h-0 rounded-xl overflow-hidden border border-gray-700">
             <MapView
               center={selectedCity.center}
               bins={bins}
@@ -215,3 +233,4 @@ export default function ControlPanelPage() {
     </>
   );
 }
+    

@@ -9,6 +9,8 @@ import {
   Code,
   ShieldCheck,
   Users,
+  Globe,
+  PlusCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -23,6 +25,8 @@ import { useFirestore } from "@/firebase";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { UserManagement } from "./user-management";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+
 
 interface SidebarControlsProps {
   cities: City[];
@@ -37,6 +41,7 @@ interface SidebarControlsProps {
   alerts: Alert[];
   onDeleteAlert: (id: string) => void;
   showSimulateAll?: boolean;
+  isControlPanel?: boolean;
 }
 
 export function SidebarControls({
@@ -52,6 +57,7 @@ export function SidebarControls({
   alerts,
   onDeleteAlert,
   showSimulateAll = false,
+  isControlPanel = false,
 }: SidebarControlsProps) {
   const router = useRouter();
   const { user } = useUser();
@@ -63,6 +69,7 @@ export function SidebarControls({
   React.useEffect(() => {
     if (user) {
       const checkRoles = async () => {
+        if (!firestore) return;
         const devRoleDoc = doc(firestore, `roles_developer/${user.uid}`);
         const devDocSnapshot = await getDoc(devRoleDoc);
         if (devDocSnapshot.exists()) {
@@ -86,7 +93,7 @@ export function SidebarControls({
   };
 
   const handleMakeDeveloper = () => {
-    if(user) {
+    if(user && firestore) {
       const devRoleRef = doc(firestore, `roles_developer/${user.uid}`);
       setDocumentNonBlocking(devRoleRef, { enabled: true }, {});
       toast({
@@ -98,7 +105,7 @@ export function SidebarControls({
   };
   
   const handleMakeAdmin = () => {
-    if(user) {
+    if(user && firestore) {
         const adminRoleRef = doc(firestore, `roles_admin/${user.uid}`);
         setDocumentNonBlocking(adminRoleRef, { enabled: true }, {});
         toast({
@@ -110,9 +117,28 @@ export function SidebarControls({
 
   return (
     <div className="space-y-6 flex flex-col h-full text-white">
+      {isControlPanel && (
+        <Card className="bg-gray-800 border-gray-700">
+           <CardHeader className="p-5 pb-3">
+             <CardTitle className="text-gray-400 text-xs font-bold uppercase mb-1">City Selector</CardTitle>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <Select value={selectedCityId} onValueChange={onCityChange}>
+              <SelectTrigger className="w-full bg-gray-900 border-gray-600">
+                <SelectValue placeholder="Select a city" />
+              </SelectTrigger>
+              <SelectContent>
+                {cities.map(city => (
+                  <SelectItem key={city.id} value={city.id}>{city.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+      )}
       <Card className="bg-gray-800 border-gray-700">
         <CardHeader className="p-5">
-          <CardTitle className="text-gray-400 text-xs font-bold uppercase mb-1">Total Alerts Today</CardTitle>
+          <CardTitle className="text-gray-400 text-xs font-bold uppercase mb-1">Total Alerts</CardTitle>
           <p className="text-4xl font-mono text-red-500 font-bold">{alerts.length}</p>
         </CardHeader>
       </Card>
@@ -123,14 +149,20 @@ export function SidebarControls({
         </CardHeader>
         <CardContent className="p-5 pt-0 flex flex-col gap-3">
           <Button onClick={onInitializeData} className="w-full py-3 bg-red-600 hover:bg-red-700 transition font-bold rounded-lg text-sm shadow-lg shadow-red-900/20">
-              SIMULATE WASTE DETECTION
+              SIMULATE ALERT
           </Button>
+          {showSimulateAll && onInitializeAllData && (
+             <Button onClick={onInitializeAllData} variant="secondary" className="w-full py-3 bg-gray-600 hover:bg-gray-700 transition font-bold rounded-lg text-sm">
+                <Globe className="mr-2"/>
+                SIMULATE ALL
+            </Button>
+          )}
           <Button
             className="w-full py-3 bg-blue-600 hover:bg-blue-700 transition font-bold rounded-lg text-sm border border-blue-400"
             onClick={onGetCleanupPlan}
             disabled={isRouteLoading}
           >
-            <Bot className="mr-2" /> GENERATE SMART CLEANUP PLAN
+            <Bot className="mr-2" /> GENERATE CLEANUP PLAN
           </Button>
         </CardContent>
       </Card>
@@ -196,56 +228,56 @@ export function SidebarControls({
           </Card>
         )}
 
-      <div className="mt-auto">
-          <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value="item-1" className="border-t border-gray-700">
-              <AccordionTrigger className="text-xs uppercase font-bold text-gray-400 hover:no-underline">
-                <div className="flex items-center gap-2">
-                  <Code className="h-4 w-4"/>
-                  Developer Panel
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-2 pt-2">
-                   {!isDeveloper && (
-                     <Button
-                      variant="outline"
-                      className="w-full justify-start text-sm"
-                      onClick={handleMakeDeveloper}
-                    >
-                      <Code className="mr-2" /> Enable Developer Role
-                    </Button>
-                  )}
-                  {isDeveloper && (
-                    <>
-                      <Button
+      {!isControlPanel && (
+        <div className="mt-auto">
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1" className="border-t border-gray-700">
+                <AccordionTrigger className="text-xs uppercase font-bold text-gray-400 hover:no-underline">
+                  <div className="flex items-center gap-2">
+                    <Code className="h-4 w-4"/>
+                    Developer Panel
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2 pt-2">
+                    <Button
                         variant="destructive"
                         className="w-full justify-start text-sm"
                         onClick={handleMakeAdmin}
+                        disabled={!isDeveloper}
                         >
                         <ShieldCheck className="mr-2" /> Grant Admin Privileges
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
-                          onClick={onClearData}
+                    </Button>
+                     <Button
+                        variant="destructive"
+                        className="w-full justify-start text-sm"
+                        onClick={handleMakeDeveloper}
+                        disabled={isDeveloper}
                         >
-                          <Trash className="mr-2" /> Clear All Data
-                        </Button>
-                    </>
-                  )}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        <div className="border-t border-gray-700 mt-2 pt-2">
-          {user && (
-            <Button variant="ghost" className="w-full justify-start text-gray-400 hover:bg-gray-700 hover:text-white" onClick={handleSignOut}>
-                <LogOut className="mr-2" /> Sign Out
-            </Button>
-          )}
+                        <PlusCircle className="mr-2" /> Grant Developer Role
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className="w-full justify-start text-sm text-gray-500 hover:text-red-500"
+                        onClick={onClearData}
+                        disabled={!isDeveloper}
+                    >
+                        <Trash className="mr-2" /> Clear All Data
+                    </Button>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          <div className="border-t border-gray-700 mt-2 pt-2">
+            {user && (
+              <Button variant="ghost" className="w-full justify-start text-gray-400 hover:bg-gray-700 hover:text-white" onClick={handleSignOut}>
+                  <LogOut className="mr-2" /> Sign Out
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
+    
